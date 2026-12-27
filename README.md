@@ -1,110 +1,198 @@
-# Local AI Intelligence Platform
+<img width="930" height="458" alt="image" src="https://github.com/user-attachments/assets/aaa09a97-376e-42fd-95f5-ef37d3f15772" /># Local AI Intelligence Platform
 
-A local-first image analysis platform that combines object detection with a locally hosted language model. Uploaded images and analysis results are intended to remain on the local machine.
+**An AI powered computer vision and natural language analysis platform.**
 
-The MVP will accept JPG and PNG images, report detector outputs separately from generated explanations, answer follow-up questions from those outputs, and expose performance measurements. It is a technical demonstration and decision-support aid, not a certified safety or compliance system.
+Local AI Intelligence Platform combines computer vision and large language models to detect objects in images, summarize detection results, and answer questions through an interactive web dashboard.
 
-## Build progress
+The platform uses YOLO11 for object detection and Qwen2.5 through Ollama for natural language generation. Its backend is built with FastAPI, while the frontend uses Next.js.
 
-1. **Backend foundation** — FastAPI application and `/health` contract.
-2. **Image upload and object detection** — JPG/PNG validation, bounded uploads, and YOLO results with counts and pixel-coordinate boxes. Requires local YOLO weights.
-3. **Detection-grounded summaries** — Ollama chat integration uses detector results only; configure a local model to generate summaries.
-4. **Persistent analysis history and metrics** — SQLite-backed results, history endpoints, and aggregate processing-time metrics.
-5. **Next.js dashboard** — local upload, service status, history, and metrics.
-6. **Local deployment and operational evaluation** — Docker Compose and a repeatable API evaluation report.
 
-## Run the API
 
-Python 3.11 or newer is recommended.
+## 1. Project Overview
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m uvicorn backend.app.main:app --reload
+Computer vision systems can identify objects in images, but their outputs are often technical and difficult for nontechnical users to interpret.
+
+This project addresses that challenge by combining object detection with natural language generation. Users can upload images, inspect detected objects, read AI generated summaries, and ask follow up questions about the detection results.
+
+The platform is designed to run locally, providing an accessible environment for AI powered image analysis without depending on a paid cloud inference service.
+
+## 2. Key Features
+
+1. **Image Object Detection:** Detects objects using the YOLO11 computer vision model.
+2. **AI Generated Summaries:** Converts structured detection results into readable natural language summaries using Qwen2.5.
+3. **Interactive Question Answering:** Allows users to ask questions about detected objects.
+4. **Visual Detection Results:** Displays annotated images and detected object information.
+5. **Object Statistics:** Presents detection counts and image analysis information.
+6. **Analysis History:** Stores previous analyses using SQLite.
+7. **Interactive Dashboard:** Provides a web based interface for image analysis and results exploration.
+8. **Containerized Deployment:** Uses Docker and Docker Compose to simplify application setup.
+
+## 3. System Architecture
+
+The platform follows a modular architecture that separates the frontend, backend, computer vision model, and language model.
+
+```mermaid
+flowchart TD
+    A[User] --> B[Next.js Dashboard]
+    B --> C[FastAPI Backend]
+    C --> D[YOLO11 Object Detection]
+    D --> E[Structured Detection Results]
+    E --> F[Qwen2.5 via Ollama]
+    F --> G[Natural Language Insights]
+    C --> H[SQLite Database]
+    G --> B
+    E --> B
 ```
 
-The YOLO11n weights are installed locally at `models\yolo11n.pt` in this working copy. They are excluded from source control. For a fresh checkout, place a compatible local YOLO weights file at that path, or set `LOCAL_AI_YOLO_MODEL` before starting the API:
+### AI Processing Workflow
 
-```powershell
-$env:LOCAL_AI_YOLO_MODEL = "C:\path\to\your\yolo11n.pt"
-python -m uvicorn backend.app.main:app --reload
+1. The user uploads an image through the dashboard.
+2. FastAPI receives and processes the image.
+3. YOLO11 identifies objects and generates detection results.
+4. The backend organizes the results into structured information.
+5. Qwen2.5 receives the structured detection information and generates a natural language summary.
+6. Users can ask follow up questions based on the available detection results.
+7. The dashboard presents the results and analysis history.
+
+**Important:** Qwen2.5 does not directly process the original image in this architecture. YOLO11 performs visual detection, and Qwen2.5 interprets the structured detection information.
+
+## 4. Technology Stack
+
+| Component | Technology |
+|---|---|
+| Frontend | Next.js |
+| Backend | Python, FastAPI |
+| Computer Vision | YOLO11 |
+| Large Language Model | Qwen2.5 1.5B |
+| Local Model Runtime | Ollama |
+| Database | SQLite |
+| Containerization | Docker, Docker Compose |
+| Programming Languages | Python, TypeScript, JavaScript |
+
+## 5. Project Structure
+
+```text
+Local-AI-Intelligence-Platform/
+│
+├── backend/
+│   ├── app/
+│   └── Dockerfile
+│
+├── frontend/
+│   ├── app/
+│   └── Dockerfile
+│
+├── models/
+├── data/
+├── scripts/
+├── tests/
+│
+├── compose.yaml
+├── requirements.txt
+├── requirements-runtime.txt
+├── package.json
+├── README.md
+└── .gitignore
 ```
 
-Model weights are not bundled or downloaded by the application. The first detection request loads the local weights; inference then runs locally. `/health` reports computer vision as `configured` when a weights file exists and `ready` after it has loaded. Without weights it reports `not_configured`, and `POST /analyses` returns a clear `503` response.
+## 6. Getting Started
 
-The default detector settings use a 960-pixel inference size, a 0.18 confidence threshold, a 0.70 NMS IoU threshold, and a 300-detection cap. Override them with `LOCAL_AI_YOLO_IMAGE_SIZE`, `LOCAL_AI_YOLO_CONFIDENCE`, `LOCAL_AI_YOLO_IOU`, and `LOCAL_AI_YOLO_MAX_DETECTIONS`. Lower confidence can recover missed people and can also add false detections, so counts remain model estimates.
+### Prerequisites
 
-## Local language model
+Install the following software:
 
-Install Ollama for Windows, then download the compact Qwen instruct model:
+1. Python
+2. Docker Desktop
+3. Ollama
+4. Git
 
-```powershell
+### Step 1: Clone the Repository
+
+```bash
+git clone https://github.com/Zolla21/Local-AI-Intelligence-Platform.git
+
+cd Local-AI-Intelligence-Platform
+```
+
+### Step 2: Download the Language Model
+
+Install and start Ollama, then download the Qwen2.5 model:
+
+```bash
 ollama pull qwen2.5:1.5b
 ```
 
-Ollama is optional for detection and history, and is required for language-model summaries and follow-up answers. The default connection is `http://127.0.0.1:11434` with model `qwen2.5:1.5b`; override them with `LOCAL_AI_OLLAMA_URL` and `LOCAL_AI_OLLAMA_MODEL` if needed.
+Ensure Ollama is running locally before starting the application.
 
-`POST /analyses` adds a short summary generated only from the detector's structured results. The original image is not sent to Ollama. If Ollama or its configured model is unavailable, detection and history still complete with a transparent detector-only summary; the response includes `summary_note` to explain the fallback. Images with no detected objects receive a deterministic explanation without calling the LLM. `/health` reports the Ollama/model status. Follow-up questions still require Ollama.
+### Step 3: Configure the YOLO Model
 
-Open `http://127.0.0.1:8000/health` for service status or `http://127.0.0.1:8000/docs` for interactive API docs. Uploads are limited to 10 MB and 40 megapixels. The API validates both the filename extension and decoded image format.
+Place the YOLO11 model weights in the project's `models` directory.
 
-## Analysis history and metrics
+The expected model path is:
 
-Successful analyses are stored locally in SQLite at `data/analyses.sqlite3`. Set `LOCAL_AI_DATABASE_PATH` to choose another database file. The database stores detector results, generated summaries, image dimensions, and timing metadata; it does not store uploaded image contents.
-
-- `GET /analyses?limit=20&offset=0` returns paginated history (limit 1–100).
-- `GET /analyses/{id}` returns one saved result.
-- `GET /analyses/{id}/questions` returns saved follow-up turns for an analysis.
-- `POST /analyses/{id}/questions` answers and saves a question (up to 1,000 characters).
-- `GET /metrics` reports the number of saved analyses and their average and maximum processing time.
-
-Follow-up answers use detector labels, confidence values, bounding boxes, and the previous six turns for reference. Count questions and unsupported scene-context questions receive deterministic answers; the image is not sent to Ollama. Previous answers are not treated as evidence. If the detector found no supported objects, the API returns a deterministic response without calling the model.
-
-## Dashboard
-
-From the project root, start the dashboard:
-
-```powershell
-npm.cmd --prefix frontend ci
-npm.cmd run dev
+```text
+models/yolo11n.pt
 ```
 
-The root npm scripts forward `dev`, `build`, `start`, and `lint` to the frontend package, so these commands also work from the project root.
+### Step 4: Start the Application
 
-Open `http://localhost:3000`. The dashboard connects to `http://127.0.0.1:8000` by default. Set `NEXT_PUBLIC_API_BASE_URL` before starting Next.js to use another API address. The backend allows browser requests from the two local port 3000 origins by default; set `LOCAL_AI_CORS_ORIGINS` to a comma-separated list when using another dashboard origin. The dashboard uses local system fonts and does not load external assets.
+Build and start the application using Docker Compose:
 
-## Local deployment
-
-With Docker Desktop running, keep the YOLO weights at `models/yolo11n.pt`, then build and start the stack:
-
-```powershell
+```bash
 docker compose up --build
 ```
 
-The dashboard is at `http://localhost:3000`, and the API is at `http://localhost:8000`. Both ports bind to loopback. Analysis history stays in the named `analysis-data` volume. YOLO weights mount read-only from `models/` and are not copied into the image. The API expects Ollama on the Windows host, reachable by Docker at `host.docker.internal:11434`, with `qwen2.5:1.5b` pulled. If Ollama is unavailable, image detection still completes and the dashboard labels the detector-only summary; follow-up questions need Ollama. To stop the stack, press Ctrl+C and run `docker compose down`.
+### Step 5: Access the Application
 
-## Operational evaluation
+| Service | URL |
+|---|---|
+| Web Dashboard | http://localhost:3000 |
+| Backend API | http://localhost:8000 |
+| API Documentation | http://localhost:8000/docs |
 
-Use a directory of JPG/PNG images to exercise the full local upload, detection, summary, and persistence path and save a JSON report:
+**Note:** The current Docker Compose configuration is intended for local access. Public deployment requires additional configuration for networking, security, and model availability.
 
-```powershell
-python scripts/evaluate_api.py .\evaluation-images --output .\reports\api-evaluation.json
-```
+## 7. Example Use Cases
 
-The report includes per-image status, object counts, summaries, server timing, and end-to-end latency percentiles. This measures API operation and performance; it does not measure detector accuracy because the image set has no ground-truth labels. Evaluation images and report files are not bundled with the project.
+1. Image based object identification.
+2. Visual scene analysis.
+3. Object counting and statistical reporting.
+4. Natural language interpretation of computer vision results.
+5. Educational demonstrations of computer vision and LLM integration.
 
-## Run tests
+## 8. Current Limitations
 
-```powershell
-python -m pytest
-```
+1. Object detection results depend on the YOLO11 model and image quality.
+2. Small, partially hidden, and overlapping objects may be missed.
+3. False detections may occur.
+4. Language model responses are limited to the structured information supplied by the detection system.
+5. Inference performance depends on the available hardware and model configuration.
 
-## Current limitations
+## 9. Future Improvements
 
-- A labeled detector accuracy benchmark is not implemented yet.
-- Model weights are not committed. Review the selected model and dataset licences before redistribution.
-- The initial detector can only recognize classes supported by its selected pretrained weights.
-- YOLO11n can still miss small or overlapping people in crowded images. The higher-resolution, lower-confidence defaults improve recall but cannot guarantee an exact headcount; review the boxes and detections for critical counts.
-- A duplicate filter only considers very large person boxes covering at least a quarter of the detected scene, and resolves near-identical conflicting animal labels when a separate stronger detection supports one of those labels. Counts can still be wrong when objects overlap or the classifier confuses similar animals.
-- The current PyTorch installation is CPU-only; the Intel Arc GPU is not enabled for inference.
+1. Support additional computer vision models.
+2. Introduce more advanced visual analytics.
+3. Improve detection evaluation and performance monitoring.
+4. Add exportable analysis reports.
+5. Explore more advanced multimodal AI capabilities.
+6. Develop a publicly accessible demonstration environment.
+
+## 10. Project Status
+
+**Initial release published on GitHub.**
+
+The project is under active development, with future improvements focused on usability, model performance, deployment, and advanced AI capabilities.
+
+## 11. Author
+
+**Zelalem Fissiha Demssie**
+
+Software Developer | AI and Machine Learning Researcher | Lecturer
+
+GitHub: https://github.com/Zolla21
+
+Portfolio: https://zolla21.github.io/
+
+## 12. License
+
+Add an appropriate open source license before redistributing the project. Until a license is added, the repository should not be treated as granting general permission to reuse or redistribute its code.
