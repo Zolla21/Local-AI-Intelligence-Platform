@@ -1,0 +1,38 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      LOCAL_AI_YOLO_MODEL: /models/yolo11n.pt
+      LOCAL_AI_YOLO_IMAGE_SIZE: ${LOCAL_AI_YOLO_IMAGE_SIZE:-960}
+      LOCAL_AI_YOLO_CONFIDENCE: ${LOCAL_AI_YOLO_CONFIDENCE:-0.18}
+      LOCAL_AI_YOLO_IOU: ${LOCAL_AI_YOLO_IOU:-0.70}
+      LOCAL_AI_YOLO_MAX_DETECTIONS: ${LOCAL_AI_YOLO_MAX_DETECTIONS:-300}
+      LOCAL_AI_DATABASE_PATH: /data/analyses.sqlite3
+      LOCAL_AI_OLLAMA_URL: http://host.docker.internal:11434
+      LOCAL_AI_OLLAMA_MODEL: ${LOCAL_AI_OLLAMA_MODEL:-qwen2.5:1.5b}
+      LOCAL_AI_CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    volumes:
+      - ./models:/models:ro
+      - analysis-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  analysis-data:

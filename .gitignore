@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.env
+models/
+uploads/
+data/
+reports/
+frontend/node_modules/
+frontend/.next/
+frontend/next-env.d.ts
